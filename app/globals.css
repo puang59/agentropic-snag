@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+
+  --color-canvas: #ebebed;
+  --color-panel: #f4f4f6;
+  --color-ink: #18181b;
+  --color-soft: #5c5c66;
+  --color-line: #e3e3e8;
+  --color-edge: #d8d8de;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+  html { color-scheme: light; }
+  body {
+    @apply bg-canvas font-sans text-[15px] text-ink antialiased;
+  }
+  button:not(:disabled), summary { cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  :focus-visible { outline: 2px solid #6d7cff; outline-offset: 2px; }
+}
+
+/* Raised surfaces: a soft top-to-bottom gradient, a thin border and a low shadow. */
+@utility surface-light {
+  background: linear-gradient(#ffffff, #f4f4f6);
+  border: 1px solid var(--color-edge);
+  box-shadow: 0 1px 2px rgb(24 24 27 / 0.07), 0 3px 6px -2px rgb(24 24 27 / 0.06);
+}
+
+@utility surface-dark {
+  background: linear-gradient(#3b3b45, #19191c);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 -1px 0 #000,
+    0 1px 2px rgb(24 24 27 / 0.3), 0 4px 8px -2px rgb(24 24 27 / 0.2);
+}
+
+@utility pressable {
+  transition: transform 160ms var(--ease-out), filter 160ms ease;
+  &:active:not(:disabled) { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) { filter: brightness(0.98); }
+  }
+}
+
+/* Fades and lifts an element in when it is added to the page. */
+@utility enter {
+  transition: opacity 250ms var(--ease-out), transform 250ms var(--ease-out);
+  @starting-style { opacity: 0; transform: translateY(8px); }
+}
+
+/* A brief tint that points out which tracker rows an Apply just changed. */
+@utility just-updated {
+  animation: just-updated 1.8s ease;
+}
+@keyframes just-updated {
+  0%, 40% { background-color: #e6e9ff; }
+}
+
+/* Native popover that grows out of the button that opened it. */
+.menu {
+  position-area: top span-right;
+  position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+  margin: 0 0 8px;
+  /* Fades in, but closes instantly: a menu you have finished with should just go. */
+  inset: auto;
+  transform-origin: bottom left;
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+
+  &[data-align-end] {
+    position-area: top span-left;
+    transform-origin: bottom right;
+  }
+
+  &:popover-open {
+    @starting-style { opacity: 0; transform: scale(0.97); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter, .menu { transform: none !important; transition-property: opacity; }
+  .pressable:active:not(:disabled) { transform: none; }
+}
