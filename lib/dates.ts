@@ -2,9 +2,9 @@
 
 const DAY = 86_400_000;
 
-/** Today, or the pinned SNAG_TODAY so demos and tests always give the same result. */
+/** Today in India, where the sites are (servers often run on UTC), or the pinned SNAG_TODAY so demos and tests always give the same result. */
 export function today(): string {
-  return process.env.SNAG_TODAY || new Date().toLocaleDateString("en-CA");
+  return process.env.SNAG_TODAY || new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 }
 
 export function addDays(date: string, days: number): string {

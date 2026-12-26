@@ -23,10 +23,10 @@ export async function POST(request: Request) {
 
   try {
     // The note is saved only after the AI answers, so a failure never leaves a half-finished note.
-    const { tasks, notes } = getSnapshot(project.id);
+    const { tasks, notes } = await getSnapshot(project.id);
     const result = await extractChanges(text, tasks, body.model, today(), notes.slice(-REMEMBERED));
-    saveNote(project.id, { text, model: body.model, ...result });
-    return Response.json(getSnapshot(project.id));
+    await saveNote(project.id, { text, model: body.model, ...result });
+    return Response.json(await getSnapshot(project.id));
   } catch (error) {
     if (error instanceof AiError) return refuse(error.message, 502);
     console.error(error);

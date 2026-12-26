@@ -16,8 +16,8 @@ export async function POST(request: Request) {
   }
   const { project, changeIds, decision } = body.data;
   try {
-    decideChanges(project, changeIds, decision);
-    return Response.json(getSnapshot(project));
+    await decideChanges(project, changeIds, decision);
+    return Response.json(await getSnapshot(project));
   } catch (error) {
     console.error(error);
     return Response.json({ error: "Something went wrong on our side. Nothing was changed." }, { status: 500 });

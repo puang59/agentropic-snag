@@ -12,7 +12,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
     <Workspace
       key={project.id}
       projectId={project.id}
-      saved={getSnapshot(project.id)}
+      saved={await getSnapshot(project.id)}
       today={today()}
       defaultModel={defaultModel()}
     />
