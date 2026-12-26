@@ -39,7 +39,7 @@ export function Workspace({ projectId, saved, today, defaultModel }: Props) {
   const [{ tasks, dependencies, notes }, setData] = useState(saved);
   const [text, setText] = useState("");
   const [sending, setSending] = useState<string | null>(null); // the note being read right now
-  const [deciding, setDeciding] = useState(false);
+  const [saving, setSaving] = useState(false); // applying, rejecting or resetting
   const [updated, setUpdated] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("All tasks");
@@ -80,7 +80,7 @@ export function Workspace({ projectId, saved, today, defaultModel }: Props) {
   }
 
   async function decide(changes: Change[], decision: Decision) {
-    setDeciding(true);
+    setSaving(true);
     setError(null);
     try {
       const changeIds = changes.map((c) => c.id);
@@ -92,10 +92,25 @@ export function Workspace({ projectId, saved, today, defaultModel }: Props) {
     } catch (problem) {
       setError((problem as Error).message);
     } finally {
-      setDeciding(false);
+      setSaving(false);
     }
   }
 
+  async function reset() {
+    setSaving(true);
+    setError(null);
+    try {
+      setData(await post("/api/reset", { project: projectId }));
+      setUpdated([]);
+      setFilter("All tasks");
+    } catch (problem) {
+      setError((problem as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const busy = saving || sending !== null;
   const rows = tasks.map((task) => ({ task, state: health(task, clashes, today) }));
   const count = (state: string) => rows.filter((row) => row.state === state).length;
   const pending = new Set(
@@ -108,6 +123,8 @@ export function Workspace({ projectId, saved, today, defaultModel }: Props) {
         projectId={projectId}
         filter={filter}
         onFilter={setFilter}
+        onReset={reset}
+        busy={busy}
         counts={{ "All tasks": tasks.length, "At risk": count("At risk"), Blocked: count("Blocked"), Done: count("Done") }}
       />
 
@@ -133,7 +150,7 @@ export function Workspace({ projectId, saved, today, defaultModel }: Props) {
                 note={note}
                 tasks={tasks}
                 clashes={clashes.filter((clash) => causedBy(clash, notes) === note.id)}
-                busy={deciding || sending !== null}
+                busy={busy}
                 onDecide={decide}
               />
             ))}
@@ -154,7 +171,7 @@ export function Workspace({ projectId, saved, today, defaultModel }: Props) {
             placeholder={notes.at(-1)?.questions.length ? "Reply, or paste another update" : "Paste a site update"}
             samples={findProject(projectId)?.samples ?? []}
             text={text} onText={setText} onSend={send} onError={setError}
-            busy={sending !== null || deciding} model={model} onModel={chooseModel}
+            busy={busy} model={model} onModel={chooseModel}
           />
         </div>
       </main>

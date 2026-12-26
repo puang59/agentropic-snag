@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
-import { type Client, createClient, type InValue, type Transaction } from "@libsql/client";
+import { type Client, createClient, type InStatement, type InValue, type Transaction } from "@libsql/client";
 import { today } from "./dates.ts";
-import { PROJECTS, sampleTasks } from "./projects.ts";
+import { type Project, PROJECTS, sampleTasks } from "./projects.ts";
 import type { Change, Dependency, NewTask, Note, Snapshot, Task } from "./types.ts";
 
 const SCHEMA = `
@@ -75,9 +75,9 @@ function db(): Promise<Client> {
   return store.snagClient;
 }
 
-/** A batch is saved all together or not at all. IGNORE makes it safe if two servers start at once. */
-async function seed(client: Client) {
-  await client.batch(PROJECTS.flatMap((project) => [
+/** The statements that create one sample project. IGNORE makes them safe if two servers start at once. */
+function insertSamples(project: Project): InStatement[] {
+  return [
     ...sampleTasks(project, today()).map((t) => ({
       sql: `INSERT OR IGNORE INTO tasks (id, project_id, title, area, owner, due_date, status, blocker)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -87,7 +87,28 @@ async function seed(client: Client) {
       sql: "INSERT OR IGNORE INTO dependencies (task_id, needs_id, reason) VALUES (?, ?, ?)",
       args: [d.task_id, d.needs_id, d.reason],
     })),
-  ]), "write");
+  ];
+}
+
+// A batch is saved all together or not at all.
+async function seed(client: Client) {
+  await client.batch(PROJECTS.flatMap(insertSamples), "write");
+}
+
+/**
+ * Puts one project back to its sample tasks. Its notes are moved aside rather than deleted, so their ids are
+ * never reused: a stale browser tab can't approve a change it isn't showing.
+ */
+export async function resetProject(project: Project) {
+  const args = [project.id];
+  const ownTasks = "(SELECT id FROM tasks WHERE project_id = ?)";
+  await (await db()).batch([
+    { sql: `UPDATE changes SET task_id = NULL WHERE task_id IN ${ownTasks}`, args },
+    { sql: "UPDATE notes SET project_id = 'archived-' || project_id WHERE project_id = ?", args },
+    { sql: `DELETE FROM dependencies WHERE task_id IN ${ownTasks}`, args },
+    { sql: "DELETE FROM tasks WHERE project_id = ?", args },
+    ...insertSamples(project),
+  ], "write");
 }
 
 /** Runs everything in `work`, or nothing if any part fails. */

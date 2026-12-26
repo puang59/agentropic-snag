@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown, CircleCheck, CircleSlash, ListTodo, TriangleAlert } from "lucide-react";
+import { Check, ChevronsUpDown, CircleCheck, CircleSlash, ListTodo, RotateCcw, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { PROJECTS } from "@/lib/projects.ts";
 import { Menu } from "./Menu.tsx";
@@ -8,10 +8,18 @@ export type Filter = (typeof FILTERS)[number];
 
 const ICONS = { "All tasks": ListTodo, "At risk": TriangleAlert, Blocked: CircleSlash, Done: CircleCheck };
 
-type Props = { projectId: string; filter: Filter; counts: Record<Filter, number>; onFilter: (filter: Filter) => void };
+type Props = {
+  projectId: string;
+  filter: Filter;
+  counts: Record<Filter, number>;
+  onFilter: (filter: Filter) => void;
+  onReset: () => void;
+  busy: boolean;
+};
 
-export function Sidebar({ projectId, filter, counts, onFilter }: Props) {
+export function Sidebar({ projectId, filter, counts, onFilter, onReset, busy }: Props) {
   const router = useRouter();
+  const projectName = PROJECTS.find((project) => project.id === projectId)?.name;
 
   return (
     <aside className="flex min-h-0 flex-col gap-6 px-2 py-4 lg:py-5">
@@ -37,7 +45,7 @@ export function Sidebar({ projectId, filter, counts, onFilter }: Props) {
         })}
       </nav>
 
-      <div className="lg:mt-auto">
+      <div className="space-y-1 lg:mt-auto">
         <Menu
           label="Project"
           variant="card"
@@ -46,7 +54,7 @@ export function Sidebar({ projectId, filter, counts, onFilter }: Props) {
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] text-soft">Project</span>
                 <span className="block font-medium text-balance wrap-anywhere">
-                  {PROJECTS.find((project) => project.id === projectId)?.name}
+                  {projectName}
                 </span>
               </span>
               <ChevronsUpDown size={16} className="shrink-0 text-soft" aria-hidden />
@@ -63,6 +71,25 @@ export function Sidebar({ projectId, filter, counts, onFilter }: Props) {
               </span>
             ),
           }))}
+        />
+        {/* A menu with one item, so resetting always takes a second, deliberate click. */}
+        <Menu
+          label="Reset sample data"
+          variant="plain"
+          disabled={busy}
+          trigger={<><RotateCcw size={16} strokeWidth={1.75} aria-hidden /> Reset sample data</>}
+          items={[{
+            key: "reset",
+            onSelect: onReset,
+            content: (
+              <>
+                <span className="block font-medium text-[#a03329]">Reset {projectName}</span>
+                <span className="block text-[13px] text-soft">
+                  Clears its messages and puts every task back, for everyone using this link.
+                </span>
+              </>
+            ),
+          }]}
         />
       </div>
     </aside>
